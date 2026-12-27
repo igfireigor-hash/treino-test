@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Meu Treino">
+  <meta name="theme-color" content="#0b0f17">
+  <title>Meu Treino — Treino & CrossFit Tracker</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b0f17'/%3E%3Cpath d='M45 90h90M55 68v44M125 68v44M38 78v24M142 78v24' stroke='%2322c55e' stroke-width='12' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131b2b;
+      --card-2: #192338;
+      --border: #25324c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-dim: rgba(34, 197, 94, 0.14);
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px; line-height: 1.45;
+      overflow-x: hidden;
+    }
+    body {
+      padding-top: calc(var(--safe-top) + 12px);
+      padding-bottom: calc(var(--safe-bottom) + 84px);
+    }
+    .container { max-width: 680px; margin: 0 auto; padding: 0 14px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 0 12px; gap: 10px;
+    }
+    .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; }
+    .pill-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pill-btn.accent { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .days-strip {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px;
+    }
+    .day-btn {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 2px; text-align: center; cursor: pointer; color: var(--muted);
+    }
+    .day-btn .d-name { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+    .day-btn .d-tag { display: block; font-size: 11px; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .day-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .day-btn.active .d-tag { color: var(--accent); }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .badge.green { background: var(--accent-dim); color: var(--accent); border-color: rgba(34,197,94,0.35); }
+    .badge.blue { background: rgba(59,130,246,0.14); color: #60a5fa; border-color: rgba(59,130,246,0.35); }
+    .badge.amber { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.35); }
+
+    .btn {
+      background: var(--accent); color: #052e16; border: none; border-radius: 12px;
+      padding: 10px 14px; font-size: 13px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.blue { background: var(--blue); color: #fff; }
+    .btn.danger { background: rgba(239,68,68,0.16); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .btn.sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* Exercise items */
+    .ex-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    }
+    .ex-item.done { border-color: var(--accent); background: rgba(34,197,94,0.06); }
+    .ex-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .ex-name {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      background: none; border: none; padding: 0; text-align: left; cursor: pointer;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .ex-name .anim-hint {
+      font-size: 10px; font-weight: 700; color: var(--accent);
+      background: var(--accent-dim); padding: 2px 6px; border-radius: 6px;
+    }
+    .ex-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .ex-prev { font-size: 11px; color: #fbbf24; margin-top: 3px; font-weight: 600; }
+    .ex-inputs {
+      display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; margin-top: 10px; align-items: end;
+    }
+    .field label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px; font-weight: 700; text-transform: uppercase; }
+    .field input, .field textarea, .field select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 9px; font-size: 13px;
+    }
+    .check-btn {
+      width: 38px; height: 36px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .check-btn.checked { background: var(--accent); color: #052e16; border-color: var(--accent); font-weight: 900; }
+
+    /* Rest timer */
+    .timer-bar {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; margin-bottom: 12px;
+    }
+    .timer-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .timer-display { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+    .timer-progress {
+      width: 100%; height: 6px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .timer-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s linear; }
+
+    /* Running stats & feedback */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
+    .stat-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .svg-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px; margin-top: 8px; overflow: hidden;
+    }
+    .coach-feedback-box {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+    th, td { padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+    /* Chat */
+    .chat-box {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 46vh; overflow-y: auto; padding: 4px 0 10px;
+    }
+    .msg {
+      max-width: 86%; padding: 10px 12px; border-radius: 14px; font-size: 13px;
+      white-space: pre-wrap; word-wrap: break-word;
+    }
+    .msg.user { align-self: flex-end; background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.ai { align-self: flex-start; background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg-time { display: block; font-size: 10px; opacity: 0.7; margin-top: 4px; }
+    .chat-form { display: flex; gap: 6px; margin-top: 8px; }
+    .chat-form input {
+      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; font-size: 14px;
+    }
+    .api-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; margin-bottom: 10px;
+    }
+
+    /* Bottom nav */
+    nav.bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      background: rgba(11, 15, 23, 0.94); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 6px calc(var(--safe-bottom) + 6px);
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 10px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 2px; cursor: pointer; border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--accent); background: var(--accent-dim); }
+    .nav-btn svg { width: 20px; height: 20px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      width: 100%; max-width: 460px; max-height: 86vh; overflow-y: auto; padding: 16px;
+    }
+    .toast {
+      position: fixed; top: calc(var(--safe-top) + 12px); left: 50%; transform: translateX(-50%);
+      background: var(--accent); color: #052e16; font-weight: 800; font-size: 12px;
+      padding: 8px 14px; border-radius: 999px; z-index: 200; display: none;
+    }
+    .toast.show { display: block; }
+
+    /* Exercise SVG animations */
+    @keyframes bobDown {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(16px); }
+    }
+    @keyframes pressUp {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+    @keyframes swingArm {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-38deg); }
+    }
+    @keyframes hinge {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(35deg); }
+    }
+    .anim-bob { animation: bobDown 1.6s ease-in-out infinite; }
+    .anim-press { animation: pressUp 1.5s ease-in-out infinite; }
+    .anim-swing { transform-origin: 100px 60px; animation: swingArm 1.4s ease-in-out infinite; }
+    .anim-hinge { transform-origin: 95px 100px; animation: hinge 1.7s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Salvo!</div>
+
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>Meu Treino</h1>
+        <p id="headerSubtitle">Ciclo Mensal IA + Corrida por Treino</p>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn accent" onclick="openInstallModal()">iPhone</button>
+      </div>
+    </header>
+
+    <div class="days-strip" id="daysStrip"></div>
+
+    <!-- ABA TREINO -->
+    <section id="tab-treino" class="tab-view active">
+      <div class="timer-bar">
+        <div class="timer-top">
+          <div>
+            <div style="font-size:11px;color:var(--muted);font-weight:700;">DESCANSO SILENCIOSO</div>
+            <div class="timer-display" id="timerDisplay">00:00</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <button class="btn sm secondary" onclick="startTimer(45)">45s</button>
+            <button class="btn sm secondary" onclick="startTimer(60)">60s</button>
+            <button class="btn sm secondary" onclick="startTimer(90)">90s</button>
+            <button class="btn sm danger" onclick="stopTimer()">Zerar</button>
+          </div>
+        </div>
+        <div class="timer-progress"><div class="timer-fill" id="timerFill"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="workoutTitle">Treino</h2>
+            <div style="font-size:12px;color:var(--muted);" id="workoutSubtitle"></div>
+          </div>
+          <span class="badge green" id="workoutBadge"></span>
+        </div>
+        <div style="font-size:11px;color:#fbbf24;font-weight:700;" id="cycleBanner"></div>
+        <div class="btn-row" id="workoutQuickActions"></div>
+      </div>
+
+      <div id="exerciseList"></div>
+
+      <div class="card" id="feedbackCard">
+        <div class="card-header">
+          <h3 class="card-title">Feedback Pós-Treino</h3>
+          <span class="badge amber">Alimenta a troca mensal</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field">
+            <label>Tempo real (min)</label>
+            <input type="number" id="fbTime" placeholder="Ex: 58">
+          </div>
+          <div class="field">
+            <label>Fadiga (0 a 10)</label>
+            <input type="number" id="fbFatigue" min="0" max="10" placeholder="Ex: 7">
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Observações (cargas, dores, CrossFit do dia seguinte)</label>
+          <textarea id="fbNotes" rows="3" placeholder="Ex: Agachamento subi 4 kg. Ombro um pouco cansado do WOD de ontem."></textarea>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="saveWorkoutSession()">Salvar Treino</button>
+          <button class="btn blue" onclick="sendWorkoutToCoach()">Mandar p/ Coach IA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA CORRIDA -->
+    <section id="tab-corrida" class="tab-view">
+      <div class="card" id="nextRunPlanCard"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Importar Amazfit / Zepp</h2>
+          <span class="badge blue">.GPX / .TCX</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">
+          Ao importar uma corrida, o <strong>Coach IA</strong> gera um feedback completo de personal (pace, splits, recuperação) e <strong>atualiza o seu próximo treino de corrida</strong> automaticamente.
+        </p>
+        <input type="file" id="gpxInput" accept=".gpx,.tcx,.xml" style="display:none" onchange="handleRunFile(event)">
+        <div class="btn-row">
+          <button class="btn" onclick="document.getElementById('gpxInput').click()">Importar Arquivo .GPX / .TCX</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Registro Manual Rápido</h3>
+          <span class="badge">Sem arquivo</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="field">
+            <label>Distância (km)</label>
+            <input type="number" step="0.01" id="runDist" placeholder="Ex: 5.0">
+          </div>
+          <div class="field">
+            <label>Tempo total (min)</label>
+            <input type="number" step="0.1" id="runMins" placeholder="Ex: 28">
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label>Sensação / Feedback da corrida</label>
+          <input type="text" id="runFeel" placeholder="Ex: Respirei bem até o km 3, pernas pesadas no final">
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary" onclick="saveManualRun()">Salvar Corrida + Gerar Feedback IA</button>
+        </div>
+      </div>
+
+      <div id="latestRunAnalysis"></div>
+    </section>
+
+    <!-- ABA PLANO -->
+    <section id="tab-plano" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Ciclo Mensal da Musculação</h2>
+            <div style="font-size:12px;color:var(--muted);" id="cycleInfoText"></div>
+          </div>
+          <span class="badge amber" id="cycleStatusBadge">Ativo</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">
+          Os treinos <strong>A, B e C</strong> ficam fixos durante todo o mês para você evoluir cargas sem ficar trocando de exercício toda hora. Quando virar o mês (ou quiser avançar o ciclo), a IA lê todos os seus feedbacks e cargas para montar a ficha do próximo mês.
+        </p>
+        <div class="btn-row">
+          <button class="btn blue" id="generateMonthBtn" onclick="generateNextMonthPlan()">Atualizar Ficha Mensal (IA)</button>
+          <button class="btn secondary sm" id="undoMonthBtn" onclick="undoLastPlan()" style="display:none;">Desfazer Última Troca</button>
+        </div>
+      </div>
+      <div id="planList"></div>
+    </section>
+
+    <!-- ABA EVOLUÇÃO -->
+    <section id="tab-evolucao" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Evolução & Backup</h2>
+          <span class="badge green" id="totalSessionsBadge">0 sessões</span>
+        </div>
+        <div class="stats-grid" id="kpiGrid"></div>
+        <div class="svg-box" id="evolutionChartBox">
+          <div style="font-size:12px;color:var(--muted);text-align:center;padding:18px;">
+            Salve pelo menos 1 treino para ver o gráfico de volume e fadiga.
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary sm" onclick="exportBackup()">Exportar Backup JSON</button>
+          <button class="btn secondary sm" onclick="document.getElementById('backupInput').click()">Importar Backup</button>
+          <input type="file" id="backupInput" accept=".json" style="display:none" onchange="importBackup(event)">
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:8px;">Histórico Recente</h3>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- ABA COACH IA -->
+    <section id="tab-coach" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Coach IA</h2>
+            <div style="font-size:11px;" id="aiStatusText">Modo offline (configure a chave Gemini para tempo real)</div>
+          </div>
+          <button class="btn sm danger" onclick="clearChat()">Limpar</button>
+        </div>
+
+        <div class="api-box">
+          <div class="field">
+            <label>Chave Gemini API (salva apenas neste aparelho)</label>
+            <div style="display:flex;gap:6px;">
+              <input type="password" id="geminiKeyInput" placeholder="AIza..." oninput="saveApiKey(this.value)">
+              <button class="btn sm secondary" type="button" onclick="toggleApiKeyVisibility()">Ver</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn sm secondary" onclick="quickCoach('Analisar minha semana')">Analisar semana</button>
+          <button class="btn sm secondary" onclick="quickCoach('Como ajustar a carga hoje?')">Ajustar carga</button>
+          <button class="btn sm secondary" onclick="quickCoach('Estou muito fadigado hoje')">Fadiga alta</button>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <form class="chat-form" onsubmit="handleChatSubmit(event)">
+          <input type="text" id="chatInput" placeholder="Mensagem para o Coach...">
+          <button class="btn" id="chatSendBtn" type="submit">Enviar</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Navegação inferior -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="treino" onclick="switchTab('treino')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"/></svg>
+      Treino
+    </button>
+    <button class="nav-btn" data-tab="corrida" onclick="switchTab('corrida')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="15" cy="5" r="2"/><path d="M12 10l-2 4 4 2 2 5M9 12l-4 1M12 10l4 2 3-2"/></svg>
+      Corrida
+    </button>
+    <button class="nav-btn" data-tab="plano" onclick="switchTab('plano')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+      Plano
+    </button>
+    <button class="nav-btn" data-tab="evolucao" onclick="switchTab('evolucao')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16v-4M12 16V8M18 16v-6"/></svg>
+      Evolução
+    </button>
+    <button class="nav-btn" data-tab="coach" onclick="switchTab('coach')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Coach IA
+    </button>
+  </nav>
+
+  <!-- Modal Animação do Exercício -->
+  <div class="modal-backdrop" id="animModal" onclick="if(event.target===this) closeModal('animModal')">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title" id="animTitle">Exercício</h3>
+        <button class="btn sm secondary" onclick="closeModal('animModal')">Fechar</button>
+      </div>
+      <div class="svg-box" id="animSvgContainer" style="text-align:center;"></div>
+      <div id="animTips" style="font-size:13px;color:var(--muted);margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal Instalar no iPhone -->
+  <div class="modal-backdrop" id="installModal" onclick="if(event.target===this) closeModal('installModal')">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title">Instalar no iPhone</h3>
+        <button class="btn sm secondary" onclick="closeModal('installModal')">Fechar</button>
+      </div>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">
+        Adicione o <strong>Meu Treino</strong> à Tela de Início para abrir em tela cheia, como um app nativo:
+      </p>
+      <ol style="font-size:13px;padding-left:18px;line-height:1.7;">
+        <li>Abra esta página no <strong>Safari</strong> do seu iPhone.</li>
+        <li>Toque no ícone de <strong>Compartilhar</strong> (quadrado com seta para cima na barra inferior).</li>
+        <li>Role e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>
+        <li>Confirme tocando em <strong>Adicionar</strong>.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_DAYS = [
+      { key: 'seg', short: 'SEG', tag: 'A', title: 'Treino A — Full Body', subtitle: 'Ênfase: Quadríceps e Empurrar • 1h', type: 'gym', restDefault: 90,
+        exercises: [
+          { id: 'agachamento', name: 'Agachamento Livre ou Smith', sets: '4x8-10', rest: 90, anim: 'squat', tips: 'Peito aberto, abdômen firme e desça controlando até quebrar a paralela. Suba empurrando o chão.' },
+          { id: 'supino_inc', name: 'Supino Inclinado c/ Halteres', sets: '4x8-10', rest: 90, anim: 'press', tips: 'Escápulas retraídas no banco, cotovelos em ~45º e desça até a linha do peitoral.' },
+          { id: 'puxada', name: 'Puxada Frontal (Pulley)', sets: '3x10-12', rest: 75, anim: 'pull', tips: 'Puxe a barra em direção à parte alta do peito, mantendo os ombros longe das orelhas.' },
+          { id: 'desenvolvimento', name: 'Desenvolvimento c/ Halteres', sets: '3x10-12', rest: 75, anim: 'press', tips: 'Core travado, evite hiperextensão da lombar e suba os halteres acima da cabeça.' },
+          { id: 'extensora', name: 'Cadeira Extensora', sets: '3x12-15', rest: 60, anim: 'leg', tips: 'Controle a descida por 2 segundos e segure 1 segundo no topo.' },
+          { id: 'triceps_corda', name: 'Tríceps Corda na Polia', sets: '3x12-15', rest: 60, anim: 'pull', tips: 'Cotovelos fixos ao lado do corpo; abra a corda no final do movimento.' },
+          { id: 'prancha', name: 'Prancha Isométrica', sets: '3x45-60s', rest: 45, anim: 'core', tips: 'Corpo em linha reta, glúteos e abdômen contraídos o tempo todo.' }
+        ]
+      },
+      { key: 'ter', short: 'TER', tag: 'CF', title: 'CrossFit', subtitle: 'Treino do dia no box • Foco em técnica e intensidade', type: 'crossfit', exercises: [] },
+      { key: 'qua', short: 'QUA', tag: 'B', title: 'Treino B — Full Body', subtitle: 'Ênfase: Posterior/Glúteo e Puxar • 1h', type: 'gym', restDefault: 90,
+        exercises: [
+          { id: 'stiff', name: 'Stiff / Terra Romeno (RDL)', sets: '4x8-10', rest: 90, anim: 'hinge', tips: 'Coluna neutra, empurre o quadril para trás mantendo a barra/halter perto da perna.' },
+          { id: 'remada', name: 'Remada Curvada', sets: '4x8-10', rest: 90, anim: 'hinge', tips: 'Tronco firme inclinado, puxe a barra para a linha do umbigo apertando as costas.' },
+          { id: 'supino_reto', name: 'Supino Reto Barra ou Halteres', sets: '3x10-12', rest: 75, anim: 'press', tips: 'Pés firmes no chão, leve arco lombar natural e movimento controlado.' },
+          { id: 'flexora', name: 'Mesa Flexora', sets: '3x12-15', rest: 60, anim: 'leg', tips: 'Quadril colado no banco; foque em flexionar apenas o joelho.' },
+          { id: 'elev_lat', name: 'Elevação Lateral c/ Halteres', sets: '4x12-15', rest: 45, anim: 'press', tips: 'Suba até a linha dos ombros com leve inclinação à frente e sem balançar o tronco.' },
+          { id: 'rosca_dir', name: 'Rosca Direta', sets: '3x10-12', rest: 60, anim: 'pull', tips: 'Cotovelos fixos ao lado do corpo; suba sem jogar o ombro para trás.' },
+          { id: 'abs_infra', name: 'Abdominal Infra', sets: '3x12-15', rest: 45, anim: 'core', tips: 'Suba controlando a pelve, sem balançar as pernas.' }
+        ]
+      },
+      { key: 'qui', short: 'QUI', tag: 'CF', title: 'CrossFit', subtitle: 'Treino do dia no box • Atenção à fadiga antes de sexta', type: 'crossfit', exercises: [] },
+      { key: 'sex', short: 'SEX', tag: 'C', title: 'Treino C — Full Body', subtitle: 'Ênfase: Corpo todo + Metabólico/Ombros/Braços • 1h', type: 'gym', restDefault: 75,
+        exercises: [
+          { id: 'legpress', name: 'Leg Press 45º', sets: '4x10-12', rest: 90, anim: 'squat', tips: 'Não tire o quadril do banco na descida nem trave os joelhos no topo.' },
+          { id: 'barra_fixa', name: 'Barra Fixa ou Puxada Neutra', sets: '3x10-12', rest: 75, anim: 'pull', tips: 'Inicie o movimento deprimindo as escápulas e puxe o peito em direção à barra.' },
+          { id: 'crucifixo', name: 'Crucifixo Máquina / Cross Over', sets: '3x12-15', rest: 60, anim: 'press', tips: 'Leve flexão nos cotovelos, controle a abertura e esprema o peitoral no centro.' },
+          { id: 'afundo', name: 'Afundo / Passada c/ Halteres', sets: '3x10 cada', rest: 60, anim: 'squat', tips: 'Tronco ereto, desça o joelho de trás próximo ao chão mantendo o equilíbrio.' },
+          { id: 'facepull', name: 'Face Pull na Polia', sets: '3x12-15', rest: 45, anim: 'pull', tips: 'Puxe a corda em direção à testa abrindo os cotovelos; ótimo para saúde do ombro.' },
+          { id: 'biset_bracos', name: 'Bi-set: Martelo + Tríceps Francês', sets: '3x12+12', rest: 60, anim: 'pull', tips: 'Faça 12 reps de Rosca Martelo e já emende 12 reps de Tríceps sem descanso.' },
+          { id: 'abs_supra', name: 'Abdominal Supra na Polia', sets: '3x15', rest: 45, anim: 'core', tips: 'Flexione a coluna enrolando o tronco para baixo usando o abdômen.' }
+        ]
+      },
+      { key: 'sab', short: 'SAB', tag: 'RUN', title: 'Corrida', subtitle: 'Rodagem leve, tiros ou ritmo • Importe do Zepp', type: 'run', exercises: [] },
+      { key: 'dom', short: 'DOM', tag: 'OFF', title: 'Descanso Total', subtitle: 'Recuperação muscular, mobilidade leve e hidratação', type: 'rest', exercises: [] }
+    ];
+
+    const STORE_KEY = 'meu_treino_pwa_v2';
+    const API_KEY_STORE = 'meu_treino_gemini_key_v1';
+    let state = loadState();
+    let apiKey = loadApiKey();
+    let selectedDayKey = getTodayKey();
+    let timerInterval = null;
+    let timerTotal = 0;
+    let timerRemaining = 0;
+    let isSendingAI = false;
+
+    function getCurrentMonthId() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getDays() {
+      return state.customDays || DEFAULT_DAYS;
+    }
+
+    function getTodayKey() {
+      const map = ['dom','seg','ter','qua','qui','sex','sab'];
+      return map[new Date().getDay()];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.cycleMonth) parsed.cycleMonth = getCurrentMonthId();
+          return parsed;
+        }
+        // Migra dados da v1 se existirem
+        const v1 = localStorage.getItem('meu_treino_pwa_v1');
+        if (v1) {
+          const p = JSON.parse(v1);
+          p.cycleMonth = getCurrentMonthId();
+          p.cycleUpdatedAt = new Date().toLocaleDateString('pt-BR');
+          p.customDays = null;
+          p.prevDays = null;
+          p.nextRunPlan = null;
+          return p;
+        }
+      } catch(e) {}
+      return {
+        cycleMonth: getCurrentMonthId(),
+        cycleUpdatedAt: new Date().toLocaleDateString('pt-BR'),
+        customDays: null,
+        prevDays: null,
+        nextRunPlan: null,
+        logs: {},
+        lastLoads: {},
+        sessions: [],
+        runs: [],
+        chat: [
+          { role: 'ai', text: 'Fala! Agora atualizo sua musculação mensalmente (na aba Plano) e sua corrida a cada treino com feedback completo de personal (na aba Corrida).', time: nowTime() }
+        ]
+      };
+    }
+
+    function loadApiKey() {
+      try { return localStorage.getItem(API_KEY_STORE) || ''; } catch(e) { return ''; }
+    }
+
+    function saveApiKey(val) {
+      apiKey = (val || '').trim();
+      try { localStorage.setItem(API_KEY_STORE, apiKey); } catch(e) {}
+      updateAiStatus();
+    }
+
+    function toggleApiKeyVisibility() {
+      const inp = document.getElementById('geminiKeyInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function updateAiStatus() {
+      const el = document.getElementById('aiStatusText');
+      if (!el) return;
+      if (apiKey) {
+        el.textContent = 'Tempo real ativo (Gemini API)';
+        el.style.color = 'var(--accent)';
+      } else {
+        el.textContent = 'Modo offline (configure a chave Gemini para tempo real)';
+        el.style.color = 'var(--muted)';
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {}
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      if (tab === 'plano') renderPlan();
+      if (tab === 'evolucao') renderEvolution();
+      if (tab === 'corrida') renderLatestRun();
+      if (tab === 'coach') renderChat();
+    }
+
+    function renderDaysStrip() {
+      const el = document.getElementById('daysStrip');
+      el.innerHTML = getDays().map(d => `
+        <button class="day-btn ${d.key === selectedDayKey ? 'active' : ''}" onclick="selectDay('${d.key}')">
+          <span class="d-name">${d.short}</span>
+          <span class="d-tag">${d.tag}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectDay(key) {
+      selectedDayKey = key;
+      renderDaysStrip();
+      renderWorkout();
+      switchTab(key === 'sab' ? 'corrida' : 'treino');
+    }
+
+    function renderWorkout() {
+      const day = getDays().find(d => d.key === selectedDayKey) || getDays()[0];
+      document.getElementById('workoutTitle').textContent = day.title;
+      document.getElementById('workoutSubtitle').textContent = day.subtitle;
+      const badge = document.getElementById('workoutBadge');
+      badge.textContent = day.type === 'gym' ? 'Musculação' : day.type === 'crossfit' ? 'CrossFit' : day.type === 'run' ? 'Corrida' : 'Descanso';
+
+      const currentMonth = getCurrentMonthId();
+      const cycleBanner = document.getElementById('cycleBanner');
+      if (day.type === 'gym') {
+        if (state.cycleMonth !== currentMonth) {
+          cycleBanner.textContent = `Novo mês disponível! Vá na aba Plano para a IA atualizar sua ficha (${currentMonth}).`;
+        } else {
+          cycleBanner.textContent = `Ciclo mensal ${state.cycleMonth} • Fixo o mês todo (atualizado em ${state.cycleUpdatedAt || 'início'}).`;
+        }
+      } else {
+        cycleBanner.textContent = '';
+      }
+
+      const qa = document.getElementById('workoutQuickActions');
+      const list = document.getElementById('exerciseList');
+      const fb = document.getElementById('feedbackCard');
+
+      if (day.type === 'gym') {
+        qa.innerHTML = `<button class="btn sm secondary" onclick="copyZeppTemplate('${day.key}')">Copiar Ficha p/ Zepp</button>`;
+        fb.style.display = 'block';
+        const dayLog = state.logs[day.key] || {};
+        list.innerHTML = day.exercises.map(ex => {
+          const item = dayLog[ex.id] || {};
+          const prev = state.lastLoads[ex.id];
+          return `
+            <div class="ex-item ${item.done ? 'done' : ''}">
+              <div class="ex-top">
+                <div>
+                  <button class="ex-name" onclick="openAnimModal('${ex.id}')">
+                    ${ex.name} <span class="anim-hint">▶ Ver</span>
+                  </button>
+                  <div class="ex-meta">${ex.sets} • Descanso ${ex.rest}s</div>
+                  ${prev ? `<div class="ex-prev">Última vez: ${prev.weight || '-'} kg • ${prev.reps || ex.sets}</div>` : ''}
+                </div>
+                <button class="btn sm secondary" onclick="startTimer(${ex.rest})">${ex.rest}s</button>
+              </div>
+              <div class="ex-inputs">
+                <div class="field">
+                  <label>Carga (kg)</label>
+                  <input type="text" value="${item.weight || ''}" placeholder="kg" oninput="updateLog('${day.key}','${ex.id}','weight',this.value)">
+                </div>
+                <div class="field">
+                  <label>Reps</label>
+                  <input type="text" value="${item.reps || ''}" placeholder="ex: 10" oninput="updateLog('${day.key}','${ex.id}','reps',this.value)">
+                </div>
+                <div class="field">
+                  <label>RIR</label>
+                  <input type="text" value="${item.rir || ''}" placeholder="0-2" oninput="updateLog('${day.key}','${ex.id}','rir',this.value)">
+                </div>
+                <button class="check-btn ${item.done ? 'checked' : ''}" onclick="toggleDone('${day.key}','${ex.id}')">${item.done ? '✓' : '○'}</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        qa.innerHTML = '';
+        fb.style.display = day.type === 'rest' ? 'none' : 'block';
+        list.innerHTML = `
+          <div class="card">
+            <p style="margin:0;color:var(--muted);font-size:13px;">
+              ${day.type === 'crossfit'
+                ? 'Dia de CrossFit! Registre abaixo o tempo e a fadiga pós-WOD para o Coach IA calibrar o seu próximo treino de musculação.'
+                : day.type === 'run'
+                ? 'Use a aba Corrida para importar o arquivo .GPX ou .TCX do seu Amazfit/Zepp e receber o feedback completo do personal.'
+                : 'Aproveite o domingo para recuperar bem e começar segunda-feira com energia.'}
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    function updateLog(dayKey, exId, field, value) {
+      if (!state.logs[dayKey]) state.logs[dayKey] = {};
+      if (!state.logs[dayKey][exId]) state.logs[dayKey][exId] = {};
+      state.logs[dayKey][exId][field] = value;
+      if (field === 'weight' || field === 'reps') {
+        state.lastLoads[exId] = {
+          weight: state.logs[dayKey][exId].weight || (state.lastLoads[exId] && state.lastLoads[exId].weight) || '',
+          reps: state.logs[dayKey][exId].reps || (state.lastLoads[exId] && state.lastLoads[exId].reps) || ''
+        };
+      }
+      saveState();
+    }
+
+    function toggleDone(dayKey, exId) {
+      if (!state.logs[dayKey]) state.logs[dayKey] = {};
+      if (!state.logs[dayKey][exId]) state.logs[dayKey][exId] = {};
+      state.logs[dayKey][exId].done = !state.logs[dayKey][exId].done;
+      saveState();
+      renderWorkout();
+    }
+
+    function saveWorkoutSession() {
+      const day = getDays().find(d => d.key === selectedDayKey);
+      const mins = Number(document.getElementById('fbTime').value) || 0;
+      const fatigue = Number(document.getElementById('fbFatigue').value) || 0;
+      const notes = document.getElementById('fbNotes').value.trim();
+      let doneCount = 0;
+      if (day.type === 'gym' && state.logs[day.key]) {
+        doneCount = Object.values(state.logs[day.key]).filter(x => x.done).length;
+      }
+      state.sessions.unshift({
+        date: new Date().toLocaleDateString('pt-BR'),
+        dayKey: day.key,
+        title: day.title,
+        mins, fatigue, notes, doneCount
+      });
+      saveState();
+      showToast('Treino salvo no histórico!');
+    }
+
+    function sendWorkoutToCoach() {
+      const day = getDays().find(d => d.key === selectedDayKey);
+      const mins = document.getElementById('fbTime').value || '?';
+      const fatigue = document.getElementById('fbFatigue').value || '?';
+      const notes = document.getElementById('fbNotes').value.trim() || 'sem observações';
+      const msg = `Resumo ${day.title}: tempo ${mins} min, fadiga ${fatigue}/10. Obs: ${notes}`;
+      saveWorkoutSession();
+      switchTab('coach');
+      sendCoachMessage(msg);
+    }
+
+    function copyZeppTemplate(dayKey) {
+      const day = getDays().find(d => d.key === dayKey);
+      if (!day || !day.exercises.length) return;
+      const text = `${day.title}\n` + day.exercises.map((e, i) => `${i+1}. ${e.name} • ${e.sets} • Descanso ${e.rest}s`).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Ficha copiada p/ Zepp!'));
+      } else {
+        prompt('Copie a ficha abaixo para o Zepp:', text);
+      }
+    }
+
+    // Silent rest timer
+    function startTimer(sec) {
+      stopTimer();
+      timerTotal = sec;
+      timerRemaining = sec;
+      updateTimerUI();
+      timerInterval = setInterval(() => {
+        timerRemaining--;
+        if (timerRemaining <= 0) {
+          stopTimer();
+          document.getElementById('timerDisplay').textContent = 'PRONTO!';
+          document.getElementById('timerFill').style.width = '100%';
+          return;
+        }
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+      timerRemaining = 0;
+      document.getElementById('timerDisplay').textContent = '00:00';
+      document.getElementById('timerFill').style.width = '0%';
+    }
+
+    function updateTimerUI() {
+      const m = String(Math.floor(timerRemaining / 60)).padStart(2, '0');
+      const s = String(timerRemaining % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+      const pct = timerTotal ? ((timerTotal - timerRemaining) / timerTotal) * 100 : 0;
+      document.getElementById('timerFill').style.width = pct + '%';
+    }
+
+    // Exercise SVG animations
+    function getExerciseSVG(anim) {
+      if (anim === 'squat') {
+        return `<svg viewBox="0 0 200 150" width="100%" height="150">
+          <line x1="20" y1="130" x2="180" y2="130" stroke="#334155" stroke-width="3"/>
+          <g class="anim-bob">
+            <circle cx="100" cy="36" r="11" fill="#22c55e"/>
+            <line x1="65" y1="54" x2="135" y2="54" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+            <line x1="100" y1="47" x2="100" y2="85" stroke="#22c55e" stroke-width="8" stroke-linecap="round"/>
+            <line x1="100" y1="85" x2="78" y2="112" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+            <line x1="100" y1="85" x2="122" y2="112" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+          </g>
+        </svg>`;
+      }
+      if (anim === 'press') {
+        return `<svg viewBox="0 0 200 150" width="100%" height="150">
+          <rect x="45" y="108" width="110" height="10" rx="5" fill="#334155"/>
+          <circle cx="100" cy="80" r="11" fill="#22c55e"/>
+          <line x1="100" y1="91" x2="100" y2="108" stroke="#22c55e" stroke-width="8" stroke-linecap="round"/>
+          <g class="anim-press">
+            <line x1="58" y1="68" x2="142" y2="68" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="58" cy="68" r="8" fill="#3b82f6"/>
+            <circle cx="142" cy="68" r="8" fill="#3b82f6"/>
+          </g>
+        </svg>`;
+      }
+      if (anim === 'hinge') {
+        return `<svg viewBox="0 0 200 150" width="100%" height="150">
+          <line x1="20" y1="130" x2="180" y2="130" stroke="#334155" stroke-width="3"/>
+          <line x1="95" y1="100" x2="95" y2="130" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+          <g class="anim-hinge">
+            <circle cx="95" cy="44" r="10" fill="#22c55e"/>
+            <line x1="95" y1="54" x2="95" y2="100" stroke="#22c55e" stroke-width="8" stroke-linecap="round"/>
+            <line x1="95" y1="66" x2="122" y2="96" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </svg>`;
+      }
+      return `<svg viewBox="0 0 200 150" width="100%" height="150">
+        <line x1="20" y1="130" x2="180" y2="130" stroke="#334155" stroke-width="3"/>
+        <circle cx="100" cy="42" r="11" fill="#22c55e"/>
+        <line x1="100" y1="53" x2="100" y2="102" stroke="#22c55e" stroke-width="8" stroke-linecap="round"/>
+        <line x1="100" y1="60" x2="135" y2="75" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" class="anim-swing"/>
+      </svg>`;
+    }
+
+    function openAnimModal(exId) {
+      let found = null;
+      getDays().forEach(d => d.exercises.forEach(e => { if (e.id === exId) found = e; }));
+      if (!found) return;
+      document.getElementById('animTitle').textContent = found.name;
+      document.getElementById('animSvgContainer').innerHTML = getExerciseSVG(found.anim);
+      document.getElementById('animTips').textContent = found.tips;
+      document.getElementById('animModal').classList.add('open');
+    }
+
+    function openInstallModal() {
+      document.getElementById('installModal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    // Running GPX / TCX importer
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatPace(minPerKm) {
+      if (!minPerKm || !isFinite(minPerKm)) return '--:--';
+      const m = Math.floor(minPerKm);
+      const s = Math.round((minPerKm - m) * 60);
+      return `${m}:${String(s).padStart(2,'0')}/km`;
+    }
+
+    function handleRunFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const xml = new DOMParser().parseFromString(e.target.result, 'text/xml');
+          let pts = [];
+          const trkpts = xml.getElementsByTagName('trkpt');
+          if (trkpts.length) {
+            for (let p of trkpts) {
+              const lat = parseFloat(p.getAttribute('lat'));
+              const lon = parseFloat(p.getAttribute('lon'));
+              const eleNode = p.getElementsByTagName('ele')[0];
+              const timeNode = p.getElementsByTagName('time')[0];
+              if (!isNaN(lat) && !isNaN(lon)) {
+                pts.push({ lat, lon, ele: eleNode ? parseFloat(eleNode.textContent) : 0, time: timeNode ? new Date(timeNode.textContent).getTime() : null });
+              }
+            }
+          } else {
+            const tcxPts = xml.getElementsByTagName('Trackpoint');
+            for (let p of tcxPts) {
+              const latN = p.getElementsByTagName('LatitudeDegrees')[0];
+              const lonN = p.getElementsByTagName('LongitudeDegrees')[0];
+              const altN = p.getElementsByTagName('AltitudeMeters')[0];
+              const timeN = p.getElementsByTagName('Time')[0];
+              if (latN && lonN) {
+                pts.push({ lat: parseFloat(latN.textContent), lon: parseFloat(lonN.textContent), ele: altN ? parseFloat(altN.textContent) : 0, time: timeN ? new Date(timeN.textContent).getTime() : null });
+              }
+            }
+          }
+          if (pts.length < 2) { showToast('Arquivo sem pontos GPS suficientes'); return; }
+
+          let totalDist = 0, eleGain = 0;
+          let splits = [];
+          let nextKm = 1;
+          let splitStartTime = pts[0].time || 0;
+          for (let i = 1; i < pts.length; i++) {
+            totalDist += haversine(pts[i-1].lat, pts[i-1].lon, pts[i].lat, pts[i].lon);
+            const de = pts[i].ele - pts[i-1].ele;
+            if (de > 0) eleGain += de;
+            if (totalDist >= nextKm && pts[i].time && splitStartTime) {
+              const splitMin = (pts[i].time - splitStartTime) / 60000;
+              splits.push({ km: nextKm, pace: formatPace(splitMin) });
+              splitStartTime = pts[i].time;
+              nextKm++;
+            }
+          }
+          const totalMin = (pts[0].time && pts[pts.length-1].time)
+            ? (pts[pts.length-1].time - pts[0].time) / 60000
+            : totalDist * 5.5;
+          const run = {
+            date: new Date().toLocaleDateString('pt-BR'),
+            name: file.name,
+            dist: Number(totalDist.toFixed(2)),
+            mins: Number(totalMin.toFixed(1)),
+            pace: formatPace(totalMin / totalDist),
+            eleGain: Math.round(eleGain),
+            splits,
+            feel: '',
+            coachFeedback: '',
+            points: pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 80)) === 0)
+          };
+          state.runs.unshift(run);
+          saveState();
+          renderLatestRun();
+          showToast('Corrida importada!');
+          if (apiKey) {
+            generateRunCoachFeedback(0);
+          }
+        } catch (err) {
+          showToast('Erro ao ler arquivo GPX/TCX');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function saveManualRun() {
+      const dist = parseFloat(document.getElementById('runDist').value);
+      const mins = parseFloat(document.getElementById('runMins').value);
+      const feel = document.getElementById('runFeel').value.trim();
+      if (!dist || !mins) { showToast('Preencha distância e tempo'); return; }
+      state.runs.unshift({
+        date: new Date().toLocaleDateString('pt-BR'),
+        name: 'Corrida manual',
+        dist: Number(dist.toFixed(2)),
+        mins: Number(mins.toFixed(1)),
+        pace: formatPace(mins / dist),
+        eleGain: 0,
+        splits: [],
+        feel,
+        coachFeedback: '',
+        points: []
+      });
+      saveState();
+      renderLatestRun();
+      showToast('Corrida salva!');
+      if (apiKey) {
+        generateRunCoachFeedback(0);
+      }
+    }
+
+    function buildRouteSVG(points) {
+      if (!points || points.length < 2) return '';
+      const lats = points.map(p => p.lat), lons = points.map(p => p.lon);
+      const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+      const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+      const w = 320, h = 150, pad = 14;
+      const sx = maxLon === minLon ? 1 : (w - pad*2) / (maxLon - minLon);
+      const sy = maxLat === minLat ? 1 : (h - pad*2) / (maxLat - minLat);
+      const d = points.map((p, i) => {
+        const x = pad + (p.lon - minLon) * sx;
+        const y = h - pad - (p.lat - minLat) * sy;
+        return `${i===0?'M':'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      return `<div class="svg-box"><svg viewBox="0 0 ${w} ${h}" width="100%" height="150"><path d="${d}" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+    }
+
+    function renderNextRunPlan() {
+      const card = document.getElementById('nextRunPlanCard');
+      if (!card) return;
+      if (state.nextRunPlan) {
+        card.innerHTML = `
+          <div class="card-header">
+            <h3 class="card-title">Próximo Treino de Corrida (IA)</h3>
+            <span class="badge green">Atualizado</span>
+          </div>
+          <div style="font-size:13px;white-space:pre-wrap;line-height:1.5;">${state.nextRunPlan}</div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div class="card-header">
+            <h3 class="card-title">Próximo Treino de Corrida</h3>
+            <span class="badge amber">Padrão</span>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin:0;">
+            Importe uma corrida (.GPX/.TCX) ou registre manualmente para que o Personal IA atualize automaticamente o seu próximo treino de corrida.
+          </p>
+        `;
+      }
+    }
+
+    function renderLatestRun() {
+      renderNextRunPlan();
+      const box = document.getElementById('latestRunAnalysis');
+      if (!state.runs.length) {
+        box.innerHTML = `<div class="card" style="color:var(--muted);font-size:13px;">Nenhuma corrida importada ainda.</div>`;
+        return;
+      }
+      const r = state.runs[0];
+      box.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Última Corrida</h3>
+            <span class="badge green">${r.date}</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-label">Distância</div><div class="stat-val">${r.dist} km</div></div>
+            <div class="stat-box"><div class="stat-label">Pace Médio</div><div class="stat-val">${r.pace}</div></div>
+            <div class="stat-box"><div class="stat-label">Tempo Total</div><div class="stat-val">${r.mins} min</div></div>
+            <div class="stat-box"><div class="stat-label">Elevação (+)</div><div class="stat-val">${r.eleGain} m</div></div>
+          </div>
+          ${buildRouteSVG(r.points)}
+          ${r.splits && r.splits.length ? `<table><thead><tr><th>KM</th><th>Pace</th></tr></thead><tbody>${r.splits.map(s => `<tr><td>Km ${s.km}</td><td>${s.pace}</td></tr>`).join('')}</tbody></table>` : ''}
+          ${r.coachFeedback ? `<div class="coach-feedback-box"><strong>Feedback Completo do Personal (IA):</strong>\n\n${r.coachFeedback}</div>` : ''}
+          <div class="btn-row">
+            <button class="btn blue sm" id="runAiBtn" onclick="generateRunCoachFeedback(0)">${r.coachFeedback ? 'Refazer Análise do Personal (IA)' : 'Gerar Feedback Completo (Personal IA)'}</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function generateRunCoachFeedback(index) {
+      const r = state.runs[index];
+      if (!r) return;
+      if (!apiKey) {
+        showToast('Configure a chave Gemini na aba Coach IA');
+        switchTab('coach');
+        return;
+      }
+      const btn = document.getElementById('runAiBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Analisando como Personal...'; }
+
+      const prompt = `Aja como um personal trainer e treinador de corrida de alto nível, dando um feedback MUITO COMPLETO, humano, técnico e prático sobre esta corrida do atleta (que também faz Full Body Seg/Qua/Sex e CrossFit Ter/Qui).
+
+Dados da corrida atual:
+- Data: ${r.date}
+- Distância: ${r.dist} km
+- Tempo total: ${r.mins} min
+- Pace médio: ${r.pace}
+- Elevação acumulada: +${r.eleGain} m
+- Splits por km: ${JSON.stringify(r.splits || [])}
+- Sensação relatada: ${r.feel || 'não informada'}
+
+Histórico recente de corridas: ${JSON.stringify(state.runs.slice(1, 4).map(x => ({ date: x.date, dist: x.dist, pace: x.pace, mins: x.mins })))}
+Últimas sessões de treino (fadiga): ${JSON.stringify(state.sessions.slice(0, 4))}
+
+Responda em português com estas seções claras:
+1. Análise de Ritmo e Estratégia (comente os splits, se acelerou demais no começo ou fechou forte)
+2. Esforço, Altimetria e Técnica
+3. Impacto na Recuperação (para CrossFit e Treino A de segunda)
+4. Pontos Fortes e Pontos de Melhoria
+5. Próximo Treino de Corrida (aquecimento, bloco principal com distância/tempo/pace-alvo e desaquecimento)
+
+No final, separe EXATAMENTE com a tag ===PROXIMO_TREINO=== seguido apenas do resumo objetivo do próximo treino (para aparecer no card do topo da aba Corrida).`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const fullText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (!fullText) throw new Error(data?.error?.message || 'Resposta vazia');
+
+        const parts = fullText.split('===PROXIMO_TREINO===');
+        r.coachFeedback = parts[0].trim();
+        if (parts[1]) {
+          state.nextRunPlan = parts[1].trim();
+        }
+        saveState();
+        renderLatestRun();
+        showToast('Feedback e próximo treino atualizados!');
+      } catch (err) {
+        showToast('Erro na análise IA: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Refazer Análise do Personal (IA)'; }
+      }
+    }
+
+    // Monthly Muscle Plan Update by AI
+    async function generateNextMonthPlan() {
+      if (!apiKey) {
+        showToast('Configure a chave Gemini na aba Coach IA');
+        switchTab('coach');
+        return;
+      }
+      const btn = document.getElementById('generateMonthBtn');
+      btn.disabled = true;
+      btn.textContent = 'Montando ficha mensal...';
+
+      const currentDays = getDays();
+      const currentGym = currentDays.filter(d => d.type === 'gym');
+      const prompt = `Você é um personal trainer especialista em recomposição corporal, musculação Full Body (Seg/Qua/Sex), CrossFit (Ter/Qui) e corrida (Sáb).
+O atleta quer ATUALIZAR a ficha mensal de musculação (A, B e C) para o ciclo ${getCurrentMonthId()}, mantendo a base que está funcionando e evoluindo exercícios/séries/descansos com base no histórico e feedbacks.
+
+Ficha atual:
+${JSON.stringify(currentGym)}
+
+Histórico de cargas (lastLoads):
+${JSON.stringify(state.lastLoads)}
+
+Últimas sessões e feedbacks pós-treino:
+${JSON.stringify(state.sessions.slice(0, 12))}
+
+Retorne APENAS um JSON válido (sem markdown, sem crases, sem texto fora do JSON) no formato exato de array com os 3 dias (seg, qua, sex), cada um com:
+[
+  {
+    "key": "seg",
+    "subtitle": "Ênfase: ... • 1h",
+    "exercises": [
+      { "id": "slug_unico", "name": "Nome do Exercício", "sets": "4x8-10", "rest": 90, "anim": "squat|press|hinge|pull", "tips": "Dica curta de execução." }
+    ]
+  }
+]
+Mantenha 7 exercícios em cada dia (seg, qua, sex) e use apenas "squat", "press", "hinge" ou "pull" no campo "anim".`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          }
+        );
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = raw.replace(/```json|```/g, '').trim();
+        const updatedGym = JSON.parse(cleaned);
+        if (!Array.isArray(updatedGym) || updatedGym.length !== 3) {
+          throw new Error('Formato inesperado');
+        }
+
+        state.prevDays = JSON.parse(JSON.stringify(currentDays));
+        const newDays = currentDays.map(d => {
+          const found = updatedGym.find(u => u.key === d.key);
+          if (found && d.type === 'gym' && Array.isArray(found.exercises)) {
+            return { ...d, subtitle: found.subtitle || d.subtitle, exercises: found.exercises };
+          }
+          return d;
+        });
+        state.customDays = newDays;
+        state.cycleMonth = getCurrentMonthId();
+        state.cycleUpdatedAt = new Date().toLocaleDateString('pt-BR');
+        saveState();
+        renderPlan();
+        renderWorkout();
+        showToast('Ficha mensal atualizada pela IA!');
+      } catch (err) {
+        showToast('Não foi possível atualizar agora: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Atualizar Ficha Mensal (IA)';
+      }
+    }
+
+    function undoLastPlan() {
+      if (!state.prevDays) return;
+      state.customDays = state.prevDays;
+      state.prevDays = null;
+      saveState();
+      renderPlan();
+      renderWorkout();
+      showToast('Ficha anterior restaurada!');
+    }
+
+    function renderPlan() {
+      const currentMonth = getCurrentMonthId();
+      const info = document.getElementById('cycleInfoText');
+      const badge = document.getElementById('cycleStatusBadge');
+      const undoBtn = document.getElementById('undoMonthBtn');
+      if (info) {
+        info.textContent = `Ciclo ativo: ${state.cycleMonth} • Última atualização: ${state.cycleUpdatedAt || 'padrão'}`;
+      }
+      if (badge) {
+        badge.textContent = state.cycleMonth !== currentMonth ? 'Mês virou!' : 'Em dia';
+        badge.className = state.cycleMonth !== currentMonth ? 'badge amber' : 'badge green';
+      }
+      if (undoBtn) {
+        undoBtn.style.display = state.prevDays ? 'inline-flex' : 'none';
+      }
+
+      document.getElementById('planList').innerHTML = getDays().map(d => `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">${d.short} — ${d.title}</h3>
+              <div style="font-size:12px;color:var(--muted);">${d.subtitle}</div>
+            </div>
+            <button class="btn sm secondary" onclick="selectDay('${d.key}')">Abrir</button>
+          </div>
+          ${d.type === 'gym' ? `<button class="btn sm" onclick="copyZeppTemplate('${d.key}')">Copiar Ficha p/ Zepp</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderEvolution() {
+      document.getElementById('totalSessionsBadge').textContent = `${state.sessions.length + state.runs.length} registros`;
+      const avgFatigue = state.sessions.length
+        ? (state.sessions.reduce((a, b) => a + (b.fatigue || 0), 0) / state.sessions.length).toFixed(1)
+        : '-';
+      const totalKm = state.runs.reduce((a, b) => a + (b.dist || 0), 0).toFixed(1);
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-label">Treinos salvos</div><div class="stat-val">${state.sessions.length}</div></div>
+        <div class="stat-box"><div class="stat-label">Fadiga média</div><div class="stat-val">${avgFatigue}</div></div>
+        <div class="stat-box"><div class="stat-label">Corridas</div><div class="stat-val">${state.runs.length}</div></div>
+        <div class="stat-box"><div class="stat-label">Total corrido</div><div class="stat-val">${totalKm} km</div></div>
+      `;
+      const chart = document.getElementById('evolutionChartBox');
+      if (state.sessions.length) {
+        const last = state.sessions.slice(0, 6).reverse();
+        const bars = last.map((s, i) => {
+          const h = Math.max(8, (s.fatigue || 0) * 10);
+          return `<rect x="${20 + i*48}" y="${115 - h}" width="28" height="${h}" rx="5" fill="#22c55e"/><text x="${34 + i*48}" y="132" text-anchor="middle" fill="#94a3b8" font-size="10">${s.dayKey.toUpperCase()}</text>`;
+        }).join('');
+        chart.innerHTML = `<svg viewBox="0 0 320 140" width="100%" height="140">${bars}</svg>`;
+      }
+      const hist = document.getElementById('historyList');
+      const items = [
+        ...state.sessions.map(s => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;"><strong>${s.date} • ${s.title}</strong><br><span style="color:var(--muted);">Tempo: ${s.mins} min • Fadiga: ${s.fatigue}/10 ${s.notes ? '• ' + s.notes : ''}</span></div>`),
+        ...state.runs.map(r => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;"><strong>${r.date} • Corrida (${r.dist} km)</strong><br><span style="color:var(--muted);">Pace: ${r.pace} • Tempo: ${r.mins} min</span></div>`)
+      ];
+      hist.innerHTML = items.length ? items.join('') : '<div style="font-size:12px;color:var(--muted);">Nenhum histórico ainda.</div>';
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'meu-treino-backup.json';
+      a.click();
+      showToast('Backup exportado!');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveState();
+          renderWorkout(); renderEvolution(); renderLatestRun(); renderChat(); renderPlan();
+          showToast('Backup restaurado!');
+        } catch(err) { showToast('Arquivo inválido'); }
+      };
+      reader.readAsText(file);
+    }
+
+    // Coach IA (Gemini API em tempo real + fallback offline)
+    function renderChat() {
+      const box = document.getElementById('chatBox');
+      box.innerHTML = state.chat.map(m => `
+        <div class="msg ${m.role}">${m.text}<span class="msg-time">${m.time || ''}</span></div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function quickCoach(text) {
+      sendCoachMessage(text);
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text || isSendingAI) return;
+      input.value = '';
+      sendCoachMessage(text);
+    }
+
+    function offlineCoachReply(text) {
+      const low = text.toLowerCase();
+      if (low.includes('fadig')) {
+        return 'Se a fadiga estiver ≥ 8/10 antes do CrossFit, mantenha a carga e corte 1 série de cada exercício acessório hoje. Priorize sono e hidratação.';
+      }
+      if (low.includes('corrida') || low.includes('pace')) {
+        return 'Ótimo registro! Depois de uma corrida mais forte no sábado, descanse total no domingo para chegar com as pernas soltas no Treino A de segunda.';
+      }
+      if (low.includes('carga') || low.includes('subir')) {
+        return 'Se fechou o topo da faixa de repetições (ex.: 10 ou 12) com boa técnica na última semana, aumente 1–2 kg hoje e mantenha a execução limpa.';
+      }
+      return 'Registrado (modo offline)! Continue focando em progressão de carga com 0–1 repetição na reserva nos exercícios isolados.';
+    }
+
+    async function sendCoachMessage(text) {
+      if (isSendingAI) return;
+      state.chat.push({ role: 'user', text, time: nowTime() });
+      saveState();
+      renderChat();
+
+      if (!apiKey) {
+        const reply = offlineCoachReply(text);
+        state.chat.push({ role: 'ai', text: reply, time: nowTime() });
+        saveState();
+        renderChat();
+        return;
+      }
+
+      isSendingAI = true;
+      const sendBtn = document.getElementById('chatSendBtn');
+      if (sendBtn) sendBtn.disabled = true;
+      state.chat.push({ role: 'ai', text: 'Coach digitando...', time: nowTime() });
+      renderChat();
+
+      const contextSummary = {
+        cycleMonth: state.cycleMonth,
+        recentSessions: state.sessions.slice(0, 5),
+        recentRuns: state.runs.slice(0, 3).map(r => ({ date: r.date, dist: r.dist, mins: r.mins, pace: r.pace, feel: r.feel })),
+        lastLoads: state.lastLoads
+      };
+
+      const contents = state.chat
+        .filter(m => m.text !== 'Coach digitando...')
+        .slice(-10)
+        .map(m => ({
+          role: m.role === 'user' ? 'user' : 'model',
+          parts: [{ text: m.text }]
+        }));
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{
+                  text: `Você é um treinador físico especialista em recomposição corporal, musculação Full Body, CrossFit e corrida. Responda em português, de forma direta e prática. Contexto do atleta: ${JSON.stringify(contextSummary)}`
+                }]
+              },
+              contents
+            })
+          }
+        );
+        const data = await res.json();
+        const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text
+          || data?.error?.message
+          || 'Não consegui obter resposta agora.';
+        state.chat.pop();
+        state.chat.push({ role: 'ai', text: aiText, time: nowTime() });
+      } catch (err) {
+        state.chat.pop();
+        state.chat.push({ role: 'ai', text: 'Erro de conexão com a Gemini API. ' + offlineCoachReply(text), time: nowTime() });
+      } finally {
+        isSendingAI = false;
+        if (sendBtn) sendBtn.disabled = false;
+        saveState();
+        renderChat();
+      }
+    }
+
+    function clearChat() {
+      state.chat = [{ role: 'ai', text: 'Histórico limpo. Quando quiser, me mande seu treino ou corrida!', time: nowTime() }];
+      saveState();
+      renderChat();
+    }
+
+    // Init
+    const keyInp = document.getElementById('geminiKeyInput');
+    if (keyInp) keyInp.value = apiKey;
+    updateAiStatus();
+    renderDaysStrip();
+    renderWorkout();
+    renderChat();
+  </script>
+</body>
+</html>
