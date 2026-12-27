@@ -428,7 +428,7 @@
               <button class="btn sm secondary" type="button" onclick="toggleApiKeyVisibility()">Ver</button>
             </div>
           </div>
-          <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="activeModelLabel">Modelo: detecção automática</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="activeModelLabel">Modelo: gemini-3.5-flash-lite</div>
         </div>
 
         <div class="btn-row" style="margin-bottom:8px;">
@@ -543,10 +543,12 @@
 
     const STORE_KEY = 'meu_treino_pwa_v2';
     const API_KEY_STORE = 'meu_treino_gemini_key_v1';
-    const MODEL_STORE = 'meu_treino_gemini_model_v1';
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const MODEL_STORE = 'meu_treino_gemini_model_v2';
+
     let state = loadState();
     let apiKey = loadApiKey();
-    let activeModel = localStorage.getItem(MODEL_STORE) || '';
+    let activeModel = localStorage.getItem(MODEL_STORE) || DEFAULT_GEMINI_MODEL;
     let selectedDayKey = getTodayKey();
     let timerInterval = null;
     let timerTotal = 0;
@@ -609,8 +611,8 @@
     function saveApiKey(val) {
       apiKey = (val || '').trim();
       try { localStorage.setItem(API_KEY_STORE, apiKey); } catch(e) {}
-      activeModel = '';
-      localStorage.removeItem(MODEL_STORE);
+      activeModel = DEFAULT_GEMINI_MODEL;
+      localStorage.setItem(MODEL_STORE, activeModel);
       updateAiStatus();
     }
 
@@ -623,7 +625,7 @@
       const el = document.getElementById('aiStatusText');
       const mEl = document.getElementById('activeModelLabel');
       if (mEl) {
-        mEl.textContent = activeModel ? `Modelo ativo: ${activeModel}` : 'Modelo: detecção automática';
+        mEl.textContent = `Modelo ativo: ${activeModel || DEFAULT_GEMINI_MODEL}`;
       }
       if (!el) return;
       if (apiKey) {
@@ -635,28 +637,34 @@
       }
     }
 
-    // Descobre automaticamente o modelo Flash ativo na conta do usuário
+    // Prioriza gemini-3.5-flash-lite e modelos lite/flash ativos
     async function resolveActiveModel(forceRefresh = false) {
       if (!forceRefresh && activeModel) return activeModel;
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-      const data = await res.json();
-      if (!res.ok || !Array.isArray(data.models)) {
-        throw new Error(data?.error?.message || 'Não foi possível listar os modelos da sua conta');
-      }
-      const usable = data.models.filter(m =>
-        Array.isArray(m.supportedGenerationMethods) &&
-        m.supportedGenerationMethods.includes('generateContent') &&
-        m.name && m.name.includes('gemini') &&
-        !m.name.includes('embedding') &&
-        !m.name.includes('imagen')
-      );
-      // Prioriza o Flash mais recente disponível
-      const pick =
-        usable.find(m => /flash/i.test(m.name) && !/lite/i.test(m.name) && /3|2\.5|2\.0/.test(m.name)) ||
-        usable.find(m => /flash/i.test(m.name)) ||
-        usable[0];
-      if (!pick) throw new Error('Nenhum modelo Gemini compatível encontrado nesta chave');
-      activeModel = pick.name.replace(/^models\//, '');
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.models)) {
+          const usable = data.models.filter(m =>
+            Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes('generateContent') &&
+            m.name && m.name.includes('gemini') &&
+            !m.name.includes('embedding') &&
+            !m.name.includes('imagen')
+          );
+          const pick =
+            usable.find(m => /gemini-3\.5-flash-lite/i.test(m.name)) ||
+            usable.find(m => /flash-lite/i.test(m.name)) ||
+            usable.find(m => /flash/i.test(m.name)) ||
+            usable[0];
+          if (pick) {
+            activeModel = pick.name.replace(/^models\//, '');
+            localStorage.setItem(MODEL_STORE, activeModel);
+            updateAiStatus();
+            return activeModel;
+          }
+        }
+      } catch (_) {}
+      activeModel = DEFAULT_GEMINI_MODEL;
       localStorage.setItem(MODEL_STORE, activeModel);
       updateAiStatus();
       return activeModel;
@@ -673,7 +681,6 @@
         }
       );
       let data = await res.json();
-      // Se o modelo ficou indisponível/descontinuado, força nova detecção automática 1x
       if (!res.ok && data?.error?.message && /not found|no longer available|not supported|deprecated/i.test(data.error.message)) {
         activeModel = '';
         localStorage.removeItem(MODEL_STORE);
