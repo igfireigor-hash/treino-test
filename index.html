@@ -428,6 +428,7 @@
               <button class="btn sm secondary" type="button" onclick="toggleApiKeyVisibility()">Ver</button>
             </div>
           </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="activeModelLabel">Modelo: detecção automática</div>
         </div>
 
         <div class="btn-row" style="margin-bottom:8px;">
@@ -542,8 +543,10 @@
 
     const STORE_KEY = 'meu_treino_pwa_v2';
     const API_KEY_STORE = 'meu_treino_gemini_key_v1';
+    const MODEL_STORE = 'meu_treino_gemini_model_v1';
     let state = loadState();
     let apiKey = loadApiKey();
+    let activeModel = localStorage.getItem(MODEL_STORE) || '';
     let selectedDayKey = getTodayKey();
     let timerInterval = null;
     let timerTotal = 0;
@@ -572,7 +575,6 @@
           if (!parsed.cycleMonth) parsed.cycleMonth = getCurrentMonthId();
           return parsed;
         }
-        // Migra dados da v1 se existirem
         const v1 = localStorage.getItem('meu_treino_pwa_v1');
         if (v1) {
           const p = JSON.parse(v1);
@@ -607,6 +609,8 @@
     function saveApiKey(val) {
       apiKey = (val || '').trim();
       try { localStorage.setItem(API_KEY_STORE, apiKey); } catch(e) {}
+      activeModel = '';
+      localStorage.removeItem(MODEL_STORE);
       updateAiStatus();
     }
 
@@ -617,6 +621,10 @@
 
     function updateAiStatus() {
       const el = document.getElementById('aiStatusText');
+      const mEl = document.getElementById('activeModelLabel');
+      if (mEl) {
+        mEl.textContent = activeModel ? `Modelo ativo: ${activeModel}` : 'Modelo: detecção automática';
+      }
       if (!el) return;
       if (apiKey) {
         el.textContent = 'Tempo real ativo (Gemini API)';
@@ -625,6 +633,65 @@
         el.textContent = 'Modo offline (configure a chave Gemini para tempo real)';
         el.style.color = 'var(--muted)';
       }
+    }
+
+    // Descobre automaticamente o modelo Flash ativo na conta do usuário
+    async function resolveActiveModel(forceRefresh = false) {
+      if (!forceRefresh && activeModel) return activeModel;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.models)) {
+        throw new Error(data?.error?.message || 'Não foi possível listar os modelos da sua conta');
+      }
+      const usable = data.models.filter(m =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent') &&
+        m.name && m.name.includes('gemini') &&
+        !m.name.includes('embedding') &&
+        !m.name.includes('imagen')
+      );
+      // Prioriza o Flash mais recente disponível
+      const pick =
+        usable.find(m => /flash/i.test(m.name) && !/lite/i.test(m.name) && /3|2\.5|2\.0/.test(m.name)) ||
+        usable.find(m => /flash/i.test(m.name)) ||
+        usable[0];
+      if (!pick) throw new Error('Nenhum modelo Gemini compatível encontrado nesta chave');
+      activeModel = pick.name.replace(/^models\//, '');
+      localStorage.setItem(MODEL_STORE, activeModel);
+      updateAiStatus();
+      return activeModel;
+    }
+
+    async function callGemini(bodyObj) {
+      let model = await resolveActiveModel(false);
+      let res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyObj)
+        }
+      );
+      let data = await res.json();
+      // Se o modelo ficou indisponível/descontinuado, força nova detecção automática 1x
+      if (!res.ok && data?.error?.message && /not found|no longer available|not supported|deprecated/i.test(data.error.message)) {
+        activeModel = '';
+        localStorage.removeItem(MODEL_STORE);
+        model = await resolveActiveModel(true);
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyObj)
+          }
+        );
+        data = await res.json();
+      }
+      if (!res.ok) {
+        throw new Error(data?.error?.message || 'Erro ao chamar Gemini API');
+      }
+      return data;
     }
 
     function saveState() {
@@ -1130,19 +1197,11 @@ Responda em português com estas seções claras:
 No final, separe EXATAMENTE com a tag ===PROXIMO_TREINO=== seguido apenas do resumo objetivo do próximo treino (para aparecer no card do topo da aba Corrida).`;
 
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }]
-            })
-          }
-        );
-        const data = await res.json();
+        const data = await callGemini({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }]
+        });
         const fullText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        if (!fullText) throw new Error(data?.error?.message || 'Resposta vazia');
+        if (!fullText) throw new Error('Resposta vazia');
 
         const parts = fullText.split('===PROXIMO_TREINO===');
         r.coachFeedback = parts[0].trim();
@@ -1197,18 +1256,10 @@ Retorne APENAS um JSON válido (sem markdown, sem crases, sem texto fora do JSON
 Mantenha 7 exercícios em cada dia (seg, qua, sex) e use apenas "squat", "press", "hinge" ou "pull" no campo "anim".`;
 
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: 'application/json' }
-            })
-          }
-        );
-        const data = await res.json();
+        const data = await callGemini({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        });
         const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const cleaned = raw.replace(/```json|```/g, '').trim();
         const updatedGym = JSON.parse(cleaned);
@@ -1404,30 +1455,20 @@ Mantenha 7 exercícios em cada dia (seg, qua, sex) e use apenas "squat", "press"
         }));
 
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: {
-                parts: [{
-                  text: `Você é um treinador físico especialista em recomposição corporal, musculação Full Body, CrossFit e corrida. Responda em português, de forma direta e prática. Contexto do atleta: ${JSON.stringify(contextSummary)}`
-                }]
-              },
-              contents
-            })
-          }
-        );
-        const data = await res.json();
-        const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text
-          || data?.error?.message
-          || 'Não consegui obter resposta agora.';
+        const data = await callGemini({
+          systemInstruction: {
+            parts: [{
+              text: `Você é um treinador físico especialista em recomposição corporal, musculação Full Body, CrossFit e corrida. Responda em português, de forma direta e prática. Contexto do atleta: ${JSON.stringify(contextSummary)}`
+            }]
+          },
+          contents
+        });
+        const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Não consegui obter resposta agora.';
         state.chat.pop();
         state.chat.push({ role: 'ai', text: aiText, time: nowTime() });
       } catch (err) {
         state.chat.pop();
-        state.chat.push({ role: 'ai', text: 'Erro de conexão com a Gemini API. ' + offlineCoachReply(text), time: nowTime() });
+        state.chat.push({ role: 'ai', text: `Erro na Gemini API: ${err.message}`, time: nowTime() });
       } finally {
         isSendingAI = false;
         if (sendBtn) sendBtn.disabled = false;
